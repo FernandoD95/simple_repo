@@ -334,6 +334,13 @@ def preset(name, N=134, M=134):
     if name == "propuesta_parametros":
         # Constantes de la propuesta con el código original (sin cambios de código)
         return DispStrain(size=(N, M), D=(2, 3, 4, 5), lambda_max=0.05, alpha_max=0.05), Variant(), True
+    # Cada cambio de código por separado, con los parámetros de la propuesta
+    single = {"cambio_a_norm_max": Variant(poly_norm="max"),
+              "cambio_b_chebyshev": Variant(basis="chebyshev"),
+              "cambio_c_centrado": Variant(centered_poly=True),
+              "cambio_d_aditivo": Variant(additive=8.0)}
+    if name in single:
+        return DispStrain(size=(N, M), D=(2, 3, 4, 5), lambda_max=0.05, alpha_max=0.05), single[name], True
     if name == "propuesta":
         return (DispStrain(size=(N, M), D=(2, 3, 4, 5), lambda_max=0.05, alpha_max=0.05),
                 Variant(centered_poly=True, poly_norm="max", basis="chebyshev", additive=8.0), False)

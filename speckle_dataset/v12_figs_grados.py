@@ -31,7 +31,11 @@ def samplers(preset):
 
 
 TITLES = {"original": "Parámetros originales", "propuesta": "Propuesta", "solo_constantes": "Solo constantes (λ_max = α_max = 0.15)",
-          "propuesta_parametros": "Parámetros de la propuesta, código original"}
+          "propuesta_parametros": "Parámetros de la propuesta, código original",
+          "cambio_a_norm_max": "Cambio a) P normalizado por su máximo",
+          "cambio_b_chebyshev": "Cambio b) base de Chebyshev",
+          "cambio_c_centrado": "Cambio c) origen del polinomio centrado",
+          "cambio_d_aditivo": "Cambio d) término aditivo (hasta 8 px)"}
 
 
 def fig_meshes(out, preset, rng, n=10):
@@ -127,7 +131,7 @@ def fig_box_standard(out, rng, n=400):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--preset", default="original", choices=["original", "solo_constantes", "propuesta", "propuesta_parametros"])
+    ap.add_argument("--preset", default="original", choices=list(TITLES))
     ap.add_argument("--out", default="reports/v12")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--only", choices=["mallas", "mapas", "bigotes"], default=None)
