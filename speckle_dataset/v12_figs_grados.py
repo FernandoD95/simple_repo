@@ -30,6 +30,9 @@ def samplers(preset):
     return out
 
 
+TITLES = {"original": "Parámetros originales", "propuesta": "Propuesta", "solo_constantes": "Solo constantes"}
+
+
 def fig_meshes(out, preset, rng, n=10):
     fig, axes = plt.subplots(2, len(DEGREES), figsize=(3.0 * len(DEGREES), 7.0))
     for j, (D, f) in enumerate(samplers(preset)):
@@ -39,11 +42,8 @@ def fig_meshes(out, preset, rng, n=10):
         for u, v in fields:
             ur, vr = rigid_fit(u, v)
             nonrigid.append((u - ur, v - vr))
-        draw_mesh(axes[1, j], nonrigid, mag=8, normalize=True,
-                  title="sin traslación ni rotación\n(cada muestra normalizada a 1 px, ×8)")
-    name = {"original": "ORIGINAL (código y constantes del script V12)",
-            "propuesta": "PROPUESTA"}.get(preset, preset)
-    fig.suptitle(f"Generador {name} — {n} muestras superpuestas por grado del polinomio", y=1.0)
+        draw_mesh(axes[1, j], nonrigid, mag=8, normalize=True, title="sin traslación ni rotación")
+    fig.suptitle(f"{TITLES[preset]} — {n} muestras superpuestas por grado del polinomio", y=1.0)
     fig.tight_layout(h_pad=2.0)
     savefig(fig, out, f"fig13_mallas_grados_{preset}.png")
 
@@ -69,16 +69,76 @@ def fig_maps(out, preset, rng, n=5):
         savefig(fig, out, f"fig{num}_mapas_{comp}_{preset}.png")
 
 
+def fig_box_standard(out, rng, n=400):
+    """Bigotes con las métricas de DICtr (metrics_deformation.py + comparativa de datasets)."""
+    from .analyze import CAT, GRID, INK
+    from .displacements import spline_field_dictr
+    from .metrics import deformation_metrics
+
+    cfgs = [(f"O D={D}", f, CAT[1]) for D, f in samplers("original")]
+    cfgs += [(f"P D={D}", f, CAT[0]) for D, f in samplers("propuesta")]
+    ds, var, _ = v12.preset("propuesta")
+    cfgs.append(("P mezcla\n(D 2–5)", sampler(ds, var), CAT[0]))
+    cfgs.append(("spline\nDICtr v7", lambda r: spline_field_dictr(134, 134, grid_size=r.choice([24, 36, 48, 60]),
+                                                                  sigma=r.choice([0.5, 2.5]), rng=r), CAT[2]))
+    data = {}
+    for lab, f, _ in cfgs:
+        rows = [deformation_metrics(*f(rng)) for _ in range(n)]
+        data[lab] = {k: np.array([r[k] for r in rows]) for k in rows[0]}
+        print("  ", lab.replace("\n", " "))
+    panels = [("max_disp", "Desplazamiento máximo", "px", False),
+              ("max_total_strain", "Deformación total máxima", "deformación (adim.)", True),
+              ("min_detJ", "Jacobiano mínimo (min det J)", "det J", False),
+              ("max_detJ", "Jacobiano máximo (max det J)", "det J", False),
+              ("mean_roughness", "Rugosidad media", "1/px", True),
+              ("max_roughness", "Rugosidad máxima", "1/px", True)]
+    fig, axes = plt.subplots(3, 2, figsize=(16, 13))
+    labels = [c[0] for c in cfgs]
+    for ax, (k, t, yl, lg) in zip(axes.ravel(), panels):
+        vals = [data[lab][k] for lab in labels]
+        if lg:  # D=0 es afín: rugosidad 0 exacta -> suelo para la escala log
+            vals = [np.maximum(v, 1e-7) for v in vals]
+        bp = ax.boxplot(vals, widths=0.6, patch_artist=True, showfliers=False,
+                        medianprops=dict(color=INK, lw=1.2))
+        for b, (_, _, c) in zip(bp["boxes"], cfgs):
+            b.set_facecolor(c)
+            b.set_alpha(0.8)
+            b.set_edgecolor("white")
+        ax.set_xticks(range(1, len(labels) + 1))
+        ax.set_xticklabels(labels, fontsize=7.5)
+        ax.set_title(t)
+        ax.set_ylabel(yl)
+        if lg:
+            ax.set_yscale("log")
+        if k.endswith("roughness"):
+            for i, lab in enumerate(labels):
+                if np.all(data[lab][k] < 1e-7):
+                    ax.text(i + 1, 1.6e-7, "= 0\n(afín)", ha="center", va="bottom", fontsize=7, color="#666666")
+        if k in ("min_detJ", "max_detJ"):
+            ax.axhline(1, color="#c2c2c2", lw=0.8)
+        ax.grid(axis="y", color=GRID, lw=0.6)
+    handles = [plt.Rectangle((0, 0), 1, 1, color=c, alpha=0.8) for c in (CAT[1], CAT[0], CAT[2])]
+    fig.legend(handles, ["Parámetros originales", "Propuesta", "Spline DICtr v7"], loc="upper center",
+               ncol=3, frameon=False, bbox_to_anchor=(0.5, 1.01))
+    fig.tight_layout(rect=(0, 0, 1, 0.98))
+    savefig(fig, out, "fig16_metricas_estandar.png")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="original", choices=["original", "solo_constantes", "propuesta"])
     ap.add_argument("--out", default="reports/v12")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--only", choices=["mallas", "mapas", "bigotes"], default=None)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     rng = np.random.default_rng(a.seed)
-    fig_meshes(a.out, a.preset, rng)
-    fig_maps(a.out, a.preset, rng)
+    if a.only in (None, "mallas"):
+        fig_meshes(a.out, a.preset, rng)
+    if a.only in (None, "mapas"):
+        fig_maps(a.out, a.preset, rng)
+    if a.only == "bigotes":
+        fig_box_standard(a.out, rng)
 
 
 if __name__ == "__main__":
