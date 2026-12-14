@@ -36,7 +36,7 @@ def _work(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--preset", default="propuesta", choices=["original", "solo_constantes", "propuesta"])
+    ap.add_argument("--preset", default="propuesta", choices=["original", "solo_constantes", "propuesta_parametros", "cambio_a_norm_max", "cambio_b_chebyshev", "cambio_c_centrado", "cambio_d_aditivo", "propuesta"])
     ap.add_argument("--n", type=int, default=100)
     ap.add_argument("--size", type=int, nargs=2, default=(134, 134))
     ap.add_argument("--out", required=True)
