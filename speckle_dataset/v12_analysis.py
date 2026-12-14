@@ -153,16 +153,17 @@ def fig_box(out, cfgs, stats):
     labels = [c[1].replace("Original ", "O ").replace("Propuesta ", "P ").replace("Solo constantes", "const.")
               .replace("Spline DICtr v7", "spline").replace("P (D∈2–5)", "P mix") for c in cfgs]
     colors = [CAT[1]] * 6 + [CAT[3]] + [CAT[0]] * 5 + [CAT[2]]
-    panels = [("rigid_frac", "fracción rígida de |d|² (traslación+rotación)", False),
-              ("nonaffine_frac", "fracción NO afín (lo 'raro')", False),
-              ("strain_rms", "RMS deformación", True),
-              ("centre_edge_strain", "deformación centro / borde", False),
-              ("stretch_to_shear", "estiramiento / cizalla", True),
-              ("min_detJ", "min det J", False),
-              ("max_disp", "max |d| (px)", False),
-              ("mean_roughness", "rugosidad media (1/px)", True)]
+    panels = [("rigid_frac", "fracción rígida de |d|² (traslación+rotación)", False,
+               "fracción (0–1)"),
+              ("nonaffine_frac", "fracción NO afín (lo 'raro')", False, "fracción (0–1)"),
+              ("strain_rms", "RMS deformación", True, "deformación (adim.)"),
+              ("centre_edge_strain", "deformación centro / borde", False, "cociente (1 = igual)"),
+              ("stretch_to_shear", "estiramiento / cizalla", True, "cociente (1 = igual)"),
+              ("min_detJ", "min det J", False, "det J (1 = sin cambio de área)"),
+              ("max_disp", "max |d| (px)", False, "px"),
+              ("mean_roughness", "rugosidad media (1/px)", True, "1/px")]
     fig, axes = plt.subplots(4, 2, figsize=(15, 13))
-    for ax, (k, t, lg) in zip(axes.ravel(), panels):
+    for ax, (k, t, lg, yl) in zip(axes.ravel(), panels):
         bp = ax.boxplot([stats[c][k] for c in keys], widths=0.6, patch_artist=True, showfliers=False,
                         medianprops=dict(color=INK, lw=1.2))
         for p, c in zip(bp["boxes"], colors):
@@ -174,7 +175,10 @@ def fig_box(out, cfgs, stats):
         if lg:
             ax.set_yscale("log")
         ax.set_title(t, fontsize=9)
+        ax.set_ylabel(yl)
         ax.grid(axis="y", color=GRID, lw=0.6)
+    fig.text(0.5, -0.01, "Cada caja = distribución sobre 400 campos aleatorios de esa configuración "
+             "(caja p25–p75, raya = mediana, bigotes = 1.5·IQR)", ha="center", color=INK2)
     handles = [plt.Rectangle((0, 0), 1, 1, color=c, alpha=0.8) for c in (CAT[1], CAT[3], CAT[0], CAT[2])]
     fig.legend(handles, ["Original (V12, D=1..6)", "Solo constantes", "Propuesta (D=2..5 y mezcla)", "Spline DICtr v7"],
                loc="upper center", ncol=4, frameon=False, bbox_to_anchor=(0.5, 1.01))
