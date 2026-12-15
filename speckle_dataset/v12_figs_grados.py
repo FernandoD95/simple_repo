@@ -68,7 +68,7 @@ def fig_maps(out, preset, rng, n=5):
                     ax.set_title(f"D = {D}")
                 if j == 0:
                     ax.set_ylabel(f"muestra {i + 1}")
-        fig.suptitle(f"Mapas de {comp} (px) — generador {preset}, 5 muestras por grado "
+        fig.suptitle(f"Mapas de {comp} (px) — {TITLES[preset]}, 5 muestras por grado "
                      "(cada mapa con su propia escala de color)", y=1.0)
         fig.tight_layout()
         savefig(fig, out, f"fig{num}_mapas_{comp}_{preset}.png")
@@ -129,12 +129,39 @@ def fig_box_standard(out, rng, n=400):
     savefig(fig, out, "fig16_metricas_estandar.png")
 
 
+def fig_minmax(out, seed=0):
+    """minmax_ref solo cambia las intensidades de I_ref: mismo campo y mismo speckle, con y sin estirado."""
+    ds, var, _ = v12.preset("propuesta_parametros")
+    res = {mm: v12.generate_sample(ds, rng=seed, variant=var, minmax_ref=mm) for mm in (True, False)}
+    fig, axes = plt.subplots(2, 3, figsize=(13, 8.5))
+    for i, mm in enumerate((True, False)):
+        r = res[mm]
+        axes[i, 0].imshow(r["ref"], cmap="gray", vmin=0, vmax=255)
+        axes[i, 0].set_title("I_ref")
+        axes[i, 1].imshow(r["defo"], cmap="gray", vmin=0, vmax=255)
+        axes[i, 1].set_title("I_def")
+        for k, c in (("ref", "#2a78d6"), ("defo", "#e0752d")):
+            axes[i, 2].hist(r[k].ravel(), bins=64, range=(0, 255), histtype="step", lw=1.5, color=c,
+                            label=f"I_{'ref' if k == 'ref' else 'def'}  media {r[k].mean():.0f}, máx {r[k].max()}")
+        axes[i, 2].legend(fontsize=8, frameon=False)
+        axes[i, 2].set_xlabel("nivel de gris")
+        axes[i, 2].set_title("histograma")
+        axes[i, 0].set_ylabel("minmax_ref = True (original)" if mm else "minmax_ref = False")
+        for ax in axes[i, :2]:
+            ax.set_xticks([])
+            ax.set_yticks([])
+        print(f"  minmax_ref={mm}: |u| igual = {np.array_equal(r['u'], res[True]['u'])}")
+    fig.suptitle("Cambio minmax_ref — no toca el campo de desplazamientos, solo el contraste de I_ref", y=1.0)
+    fig.tight_layout()
+    savefig(fig, out, "fig17_minmax_ref.png")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--preset", default="original", choices=list(TITLES))
     ap.add_argument("--out", default="reports/v12")
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--only", choices=["mallas", "mapas", "bigotes"], default=None)
+    ap.add_argument("--only", choices=["mallas", "mapas", "bigotes", "minmax"], default=None)
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     rng = np.random.default_rng(a.seed)
@@ -142,6 +169,8 @@ def main():
         fig_meshes(a.out, a.preset, rng)
     if a.only in (None, "mapas"):
         fig_maps(a.out, a.preset, rng)
+    if a.only == "minmax":
+        fig_minmax(a.out, a.seed)
     if a.only == "bigotes":
         fig_box_standard(a.out, rng)
 
