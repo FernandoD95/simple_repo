@@ -341,6 +341,9 @@ def preset(name, N=134, M=134):
               "cambio_d_aditivo": Variant(additive=8.0)}
     if name in single:
         return DispStrain(size=(N, M), D=(2, 3, 4, 5), lambda_max=0.05, alpha_max=0.05), single[name], True
+    if name == "original_norm_aditivo":
+        # Parámetros y código originales + poly_norm="max" + término aditivo (8 px)
+        return DispStrain(size=(N, M)), Variant(poly_norm="max", additive=8.0), True
     if name == "propuesta":
         return (DispStrain(size=(N, M), D=(2, 3, 4, 5), lambda_max=0.05, alpha_max=0.05),
                 Variant(centered_poly=True, poly_norm="max", basis="chebyshev", additive=8.0), False)
